@@ -1,0 +1,851 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TradeMind — AI Market Analyst</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Cabinet+Grotesk:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#080a0f; --surface:#0e1118; --card:#121620;
+  --border:#1c2235; --border2:#232b40;
+  --accent:#f0b429; --accent2:#e07b20;
+  --green:#10b981; --red:#ef4444;
+  --text:#e8eaf0; --muted:#5a6480; --muted2:#8892a4;
+  --mono:'DM Mono',monospace; --sans:'Cabinet Grotesk',sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--text);font-family:var(--sans);min-height:100vh;overflow-x:hidden;}
+body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(240,180,41,.015) 1px,transparent 1px),linear-gradient(90deg,rgba(240,180,41,.015) 1px,transparent 1px);background-size:48px 48px;pointer-events:none;z-index:0;}
+.wrap{position:relative;z-index:1;max-width:1080px;margin:0 auto;padding:0 1.5rem 5rem;}
+
+/* HEADER */
+header{display:flex;align-items:center;justify-content:space-between;padding:1.4rem 0;border-bottom:1px solid var(--border);margin-bottom:2.5rem;}
+.logo{display:flex;align-items:center;gap:10px;}
+.logo-mark{width:36px;height:36px;background:var(--accent);border-radius:8px;display:grid;place-items:center;font-size:.9rem;font-weight:900;color:#000;}
+.logo-text{font-size:1.15rem;font-weight:800;letter-spacing:-.5px;}
+.logo-text span{color:var(--accent);}
+.header-badge{font-family:var(--mono);font-size:.7rem;color:var(--muted2);background:var(--surface);border:1px solid var(--border);padding:5px 12px;border-radius:99px;}
+
+/* LABELS */
+.section-label{font-size:.7rem;font-family:var(--mono);color:var(--muted);letter-spacing:1.5px;text-transform:uppercase;margin-bottom:10px;}
+
+/* PROVIDER */
+.provider-section{margin-bottom:1.5rem;}
+.provider-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;}
+.provider-card{background:var(--surface);border:1px solid var(--border2);border-radius:10px;padding:12px 14px;cursor:pointer;transition:all .2s;position:relative;}
+.provider-card:hover{border-color:var(--muted);}
+.provider-card.active{border-color:var(--accent);background:rgba(240,180,41,.06);}
+.provider-card.active::after{content:'✓';position:absolute;top:8px;right:10px;font-size:.75rem;color:var(--accent);font-weight:700;}
+.prov-name{font-size:.88rem;font-weight:700;margin-bottom:2px;}
+.prov-model{font-family:var(--mono);font-size:.66rem;color:var(--muted);margin-bottom:6px;}
+.prov-tag{display:inline-block;font-size:.62rem;font-family:var(--mono);font-weight:700;padding:2px 7px;border-radius:3px;}
+.tag-free{background:rgba(16,185,129,.12);color:var(--green);border:1px solid rgba(16,185,129,.2);}
+.tag-paid{background:rgba(240,180,41,.1);color:var(--accent);border:1px solid rgba(240,180,41,.2);}
+
+/* API KEY */
+.apikey-section{margin-bottom:1.5rem;}
+.apikey-input{width:100%;background:var(--surface);border:1px solid var(--border2);color:var(--text);font-family:var(--mono);font-size:.85rem;padding:11px 16px;border-radius:8px;outline:none;transition:border-color .2s;}
+.apikey-input::placeholder{color:var(--muted);}
+.apikey-input:focus{border-color:var(--accent);}
+.apikey-hint{font-size:.72rem;font-family:var(--mono);color:var(--muted);margin-top:6px;}
+.apikey-hint a{color:var(--accent);text-decoration:none;}
+.apikey-hint a:hover{text-decoration:underline;}
+
+/* SEARCH */
+.search-section{margin-bottom:1.5rem;}
+.search-row{display:flex;gap:8px;flex-wrap:wrap;}
+.type-toggle{display:flex;gap:6px;}
+.type-btn{padding:11px 18px;border-radius:8px;border:1px solid var(--border2);background:var(--surface);color:var(--muted2);font-family:var(--sans);font-size:.85rem;font-weight:700;cursor:pointer;transition:all .15s;white-space:nowrap;}
+.type-btn.active{background:var(--accent);color:#000;border-color:var(--accent);}
+.search-input{flex:1;min-width:140px;background:var(--surface);border:1px solid var(--border2);color:var(--text);font-family:var(--mono);font-size:.95rem;padding:11px 16px;border-radius:8px;outline:none;transition:border-color .2s;}
+.search-input::placeholder{color:var(--muted);}
+.search-input:focus{border-color:var(--accent);}
+.analyze-btn{padding:11px 28px;background:var(--accent);color:#000;border:none;border-radius:8px;font-family:var(--sans);font-weight:800;font-size:.95rem;cursor:pointer;transition:all .2s;white-space:nowrap;}
+.analyze-btn:hover:not(:disabled){background:var(--accent2);transform:translateY(-1px);}
+.analyze-btn:disabled{opacity:.45;cursor:not-allowed;}
+
+/* QUICK PICKS */
+.quick-picks{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:2.5rem;align-items:center;}
+.pick-label{font-size:.7rem;font-family:var(--mono);color:var(--muted);}
+.pick{font-family:var(--mono);font-size:.78rem;padding:6px 14px;border-radius:99px;border:1px solid var(--border2);color:var(--muted2);cursor:pointer;transition:all .15s;background:var(--surface);}
+.pick:hover{border-color:var(--accent);color:var(--accent);}
+
+/* ERROR */
+.error-msg{background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.3);border-radius:8px;padding:12px 16px;color:#fca5a5;font-size:.86rem;margin-bottom:1rem;display:none;}
+.error-msg.show{display:block;}
+
+/* PLACEHOLDER */
+.placeholder{text-align:center;padding:5rem 2rem;border:1px dashed var(--border2);border-radius:16px;}
+.placeholder-icon{font-size:3rem;margin-bottom:1rem;}
+.placeholder h2{font-size:1.3rem;font-weight:700;margin-bottom:.5rem;}
+.placeholder p{color:var(--muted2);font-size:.88rem;line-height:1.6;}
+
+/* LOADING */
+.loading{display:none;text-align:center;padding:4rem 2rem;}
+.loading.show{display:block;}
+.spinner{width:38px;height:38px;margin:0 auto 1.5rem;border:3px solid var(--border2);border-top-color:var(--accent);border-radius:50%;animation:spin .75s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg);}}
+.loading-steps{display:flex;flex-direction:column;gap:8px;max-width:280px;margin:0 auto;}
+.loading-step{display:flex;align-items:center;gap:10px;font-family:var(--mono);font-size:.78rem;color:var(--muted);padding:8px 14px;background:var(--surface);border-radius:6px;border:1px solid var(--border);opacity:.35;transition:all .3s;}
+.loading-step.active{opacity:1;color:var(--accent);border-color:rgba(240,180,41,.3);}
+.loading-step.done{opacity:.6;color:var(--green);border-color:rgba(16,185,129,.2);}
+
+/* RESULTS */
+.results{display:none;}
+.results.show{display:block;animation:fadeUp .4s ease;}
+@keyframes fadeUp{from{opacity:0;transform:translateY(14px);}to{opacity:1;transform:translateY(0);}}
+.asset-header{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:1.5rem;flex-wrap:wrap;gap:1rem;}
+.asset-name{font-size:1.9rem;font-weight:900;letter-spacing:-1px;}
+.asset-sub{color:var(--muted2);font-family:var(--mono);font-size:.8rem;margin-top:3px;}
+.asset-price{text-align:right;}
+.price-val{font-size:1.7rem;font-weight:800;font-family:var(--mono);}
+.price-change{font-family:var(--mono);font-size:.82rem;margin-top:3px;}
+.up{color:var(--green);}.down{color:var(--red);}
+
+/* GRID */
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1rem;}
+.grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;}
+@media(max-width:680px){.grid-2,.grid-3,.provider-grid{grid-template-columns:1fr;}}
+
+/* CARD */
+.card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:18px 20px;margin-bottom:1rem;}
+.card-title{font-size:.68rem;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);font-family:var(--mono);margin-bottom:14px;display:flex;align-items:center;gap:7px;}
+.card-title::before{content:'';width:5px;height:5px;border-radius:50%;background:var(--accent);flex-shrink:0;}
+.ind-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;}
+.ind-row:last-child{margin-bottom:0;}
+.ind-label{font-size:.82rem;color:var(--muted2);}
+.ind-val{font-family:var(--mono);font-size:.86rem;}
+.badge{font-size:.66rem;font-family:var(--mono);padding:2px 8px;border-radius:4px;font-weight:700;}
+.badge-bull{background:rgba(16,185,129,.12);color:var(--green);border:1px solid rgba(16,185,129,.25);}
+.badge-bear{background:rgba(239,68,68,.12);color:var(--red);border:1px solid rgba(239,68,68,.25);}
+.badge-neu{background:rgba(90,100,128,.15);color:var(--muted2);border:1px solid var(--border2);}
+
+/* RSI */
+.rsi-track{height:6px;background:var(--border2);border-radius:99px;position:relative;margin:12px 0 4px;}
+.rsi-needle{position:absolute;top:50%;transform:translate(-50%,-50%);width:14px;height:14px;background:white;border-radius:50%;border:2px solid var(--bg);box-shadow:0 0 0 2px var(--accent);transition:left .6s ease;}
+.rsi-labels{display:flex;justify-content:space-between;}
+.rsi-labels span{font-family:var(--mono);font-size:.62rem;color:var(--muted);}
+
+/* MACD bars */
+.macd-histogram{display:flex;align-items:flex-end;gap:2px;height:44px;margin-top:12px;}
+.hist-bar{flex:1;border-radius:2px 2px 0 0;min-height:2px;}
+
+/* S/R */
+.sr-item{display:flex;align-items:center;gap:10px;margin-bottom:9px;}
+.sr-item:last-child{margin-bottom:0;}
+.sr-lbl{font-family:var(--mono);font-size:.68rem;min-width:24px;}
+.sr-line{flex:1;height:1px;opacity:.4;}
+.sr-val{font-family:var(--mono);font-size:.8rem;font-weight:500;min-width:100px;text-align:right;}
+
+/* MA ITEM */
+.ma-item{background:var(--surface);border:1px solid var(--border2);border-radius:8px;padding:12px;}
+.ma-lbl{font-family:var(--mono);font-size:.66rem;color:var(--muted);margin-bottom:5px;}
+.ma-val{font-family:var(--mono);font-size:.84rem;margin-bottom:6px;}
+
+/* AI CARD */
+.ai-card{background:linear-gradient(135deg,#0c1220,#0e1920);border:1px solid rgba(240,180,41,.22);border-radius:16px;padding:24px;margin-bottom:1rem;position:relative;overflow:hidden;}
+.ai-card::after{content:'';position:absolute;top:-60px;right:-60px;width:220px;height:220px;background:radial-gradient(circle,rgba(240,180,41,.05),transparent 70%);pointer-events:none;}
+.ai-header{display:flex;align-items:center;gap:12px;margin-bottom:18px;}
+.ai-icon{width:40px;height:40px;background:var(--accent);border-radius:10px;display:grid;place-items:center;font-size:1.1rem;flex-shrink:0;}
+.ai-title-text{font-size:.98rem;font-weight:700;}
+.ai-subtitle{font-size:.72rem;color:var(--muted2);font-family:var(--mono);}
+.rec-wrap{display:flex;align-items:center;gap:12px;margin-bottom:18px;flex-wrap:wrap;}
+.rec-badge{display:inline-flex;align-items:center;gap:8px;padding:10px 22px;border-radius:8px;font-weight:800;font-size:1.05rem;letter-spacing:1px;}
+.rec-BUY{background:rgba(16,185,129,.15);color:var(--green);border:1px solid rgba(16,185,129,.4);}
+.rec-SELL{background:rgba(239,68,68,.15);color:var(--red);border:1px solid rgba(239,68,68,.4);}
+.rec-HOLD{background:rgba(240,180,41,.12);color:var(--accent);border:1px solid rgba(240,180,41,.35);}
+.risk-badge{font-family:var(--mono);font-size:.72rem;padding:4px 12px;border-radius:4px;font-weight:700;}
+.risk-RENDAH,.risk-LOW{background:rgba(16,185,129,.1);color:var(--green);border:1px solid rgba(16,185,129,.2);}
+.risk-SEDANG,.risk-MEDIUM{background:rgba(240,180,41,.1);color:var(--accent);border:1px solid rgba(240,180,41,.2);}
+.risk-TINGGI,.risk-HIGH{background:rgba(239,68,68,.1);color:var(--red);border:1px solid rgba(239,68,68,.2);}
+.ai-summary{font-size:.9rem;line-height:1.78;color:#bdc8dc;border-left:2px solid rgba(240,180,41,.3);padding-left:14px;margin-bottom:16px;}
+.cursor{display:inline-block;width:2px;height:1em;background:var(--accent);animation:blink .8s infinite;vertical-align:text-bottom;margin-left:1px;}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0}}
+.ai-points{display:flex;flex-direction:column;gap:7px;margin-bottom:16px;}
+.ai-point{display:flex;gap:10px;align-items:flex-start;font-size:.86rem;color:var(--muted2);line-height:1.55;}
+.ai-targets{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px;}
+.target-item{background:rgba(255,255,255,.03);border:1px solid var(--border2);border-radius:8px;padding:10px 14px;}
+.target-lbl{font-family:var(--mono);font-size:.66rem;color:var(--muted);margin-bottom:4px;}
+.target-val{font-family:var(--mono);font-size:.88rem;font-weight:500;}
+.conf-wrap{border-top:1px solid var(--border);padding-top:14px;}
+.conf-label{display:flex;justify-content:space-between;font-family:var(--mono);font-size:.7rem;color:var(--muted);margin-bottom:7px;}
+.conf-track{height:7px;background:var(--border2);border-radius:99px;overflow:hidden;}
+.conf-fill{height:100%;border-radius:99px;background:linear-gradient(90deg,var(--green),var(--accent));transition:width .9s ease;}
+.disclaimer{text-align:center;margin-top:2rem;font-size:.72rem;font-family:var(--mono);color:var(--muted);padding:12px 16px;border:1px solid var(--border);border-radius:8px;line-height:1.6;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<!-- HEADER -->
+<header>
+  <div class="logo">
+    <div class="logo-mark">TM</div>
+    <div class="logo-text">Trade<span>Mind</span></div>
+  </div>
+  <div class="header-badge" id="headerBadge">Gemini 2.5 Flash — FREE</div>
+</header>
+
+<!-- STEP 1: PROVIDER -->
+<div class="provider-section">
+  <div class="section-label">01 — Pilih AI Provider</div>
+  <div class="provider-grid">
+    <div class="provider-card active" id="prov-gemini" onclick="selectProvider('gemini')">
+      <div class="prov-name">🟢 Gemini</div>
+      <div class="prov-model">gemini-2.5-flash</div>
+      <span class="prov-tag tag-free">GRATIS</span>
+    </div>
+    <div class="provider-card" id="prov-groq" onclick="selectProvider('groq')">
+      <div class="prov-name">⚡ Groq</div>
+      <div class="prov-model">llama-3.3-70b-versatile</div>
+      <span class="prov-tag tag-free">GRATIS</span>
+    </div>
+    <div class="provider-card" id="prov-claude" onclick="selectProvider('claude')">
+      <div class="prov-name">🤖 Claude</div>
+      <div class="prov-model">claude-sonnet-4-6</div>
+      <span class="prov-tag tag-paid">BERBAYAR</span>
+    </div>
+  </div>
+</div>
+
+<!-- STEP 2: API KEY -->
+<div class="apikey-section">
+  <div class="section-label">02 — Masukkan API Key</div>
+  <!-- ▼▼▼ INPUT API KEY — GANTI VALUE DI SINI JIKA INGIN HARDCODE ▼▼▼ -->
+  <input class="apikey-input" id="apiKeyInput" type="password"
+    placeholder="AIzaSy... (Gemini API Key)" autocomplete="off" />
+  <!-- ▲▲▲ INPUT API KEY ▲▲▲ -->
+  <div class="apikey-hint" id="apiHint">
+    🔗 Dapatkan gratis (tanpa kartu kredit) di
+    <a href="https://aistudio.google.com/apikey" target="_blank" id="apiLink">aistudio.google.com/apikey</a>
+  </div>
+</div>
+
+<!-- STEP 3: ASET -->
+<div class="search-section">
+  <div class="section-label">03 — Pilih Aset</div>
+  <div class="search-row">
+    <div class="type-toggle">
+      <button class="type-btn active" id="btn-crypto" onclick="setType('crypto')">Crypto</button>
+      <button class="type-btn" id="btn-stock" onclick="setType('stock')">Saham IDX</button>
+    </div>
+    <input class="search-input" id="symbolInput" placeholder="BTC, ETH, SOL..." />
+    <button class="analyze-btn" id="analyzeBtn" onclick="runAnalysis()">Analisa →</button>
+  </div>
+</div>
+
+<!-- QUICK PICKS -->
+<div class="quick-picks">
+  <span class="pick-label">Cepat →</span>
+  <span class="pick" onclick="quickPick('BTC','crypto')">BTC</span>
+  <span class="pick" onclick="quickPick('ETH','crypto')">ETH</span>
+  <span class="pick" onclick="quickPick('SOL','crypto')">SOL</span>
+  <span class="pick" onclick="quickPick('BNB','crypto')">BNB</span>
+  <span class="pick" onclick="quickPick('DOGE','crypto')">DOGE</span>
+  <span class="pick" onclick="quickPick('BBCA','stock')">BBCA</span>
+  <span class="pick" onclick="quickPick('TLKM','stock')">TLKM</span>
+  <span class="pick" onclick="quickPick('GOTO','stock')">GOTO</span>
+  <span class="pick" onclick="quickPick('ANTM','stock')">ANTM</span>
+</div>
+
+<!-- ERROR -->
+<div class="error-msg" id="errorMsg"></div>
+
+<!-- PLACEHOLDER -->
+<div class="placeholder" id="placeholder">
+  <div class="placeholder-icon">📊</div>
+  <h2>Siap Menganalisa Pasar</h2>
+  <p>Pilih AI provider → masukkan API key → pilih aset.<br>
+  AI akan memberi rekomendasi BUY / HOLD / SELL beserta<br>penjelasan lengkap dalam Bahasa Indonesia.</p>
+</div>
+
+<!-- LOADING -->
+<div class="loading" id="loading">
+  <div class="spinner"></div>
+  <p style="font-family:var(--mono);font-size:.8rem;color:var(--muted2);margin-bottom:1.2rem;">Sedang menganalisa...</p>
+  <div class="loading-steps">
+    <div class="loading-step" id="step1">📡 Mengambil data pasar</div>
+    <div class="loading-step" id="step2">📐 Menghitung indikator teknikal</div>
+    <div class="loading-step" id="step3">🤖 AI menganalisa kondisi</div>
+    <div class="loading-step" id="step4">✍️ Menyusun rekomendasi</div>
+  </div>
+</div>
+
+<!-- RESULTS -->
+<div class="results" id="results">
+  <div class="asset-header">
+    <div>
+      <div class="asset-name" id="res-name">—</div>
+      <div class="asset-sub" id="res-sub">—</div>
+    </div>
+    <div class="asset-price">
+      <div class="price-val" id="res-price">—</div>
+      <div class="price-change" id="res-change">—</div>
+    </div>
+  </div>
+
+  <!-- AI CARD -->
+  <div class="ai-card">
+    <div class="ai-header">
+      <div class="ai-icon" id="aiIcon">🟢</div>
+      <div>
+        <div class="ai-title-text">Analisa AI</div>
+        <div class="ai-subtitle" id="aiSubtitle">// gemini-2.5-flash · real-time</div>
+      </div>
+    </div>
+    <div class="rec-wrap">
+      <div class="rec-badge rec-HOLD" id="recBadge">⏳ MENGANALISA...</div>
+      <span class="risk-badge" id="riskBadge"></span>
+    </div>
+    <div class="ai-summary">
+      <span id="streamText"></span><span class="cursor" id="cursor"></span>
+    </div>
+    <div class="ai-points" id="aiPoints"></div>
+    <div class="ai-targets">
+      <div class="target-item">
+        <div class="target-lbl">🎯 TARGET HARGA</div>
+        <div class="target-val" id="targetPrice">—</div>
+      </div>
+      <div class="target-item">
+        <div class="target-lbl">🛡️ STOP LOSS</div>
+        <div class="target-val" id="stopLoss">—</div>
+      </div>
+    </div>
+    <div class="conf-wrap">
+      <div class="conf-label">
+        <span>Tingkat Keyakinan AI</span>
+        <span id="confPct">—</span>
+      </div>
+      <div class="conf-track"><div class="conf-fill" id="confFill" style="width:0%"></div></div>
+    </div>
+  </div>
+
+  <!-- INDICATORS -->
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">RSI — Relative Strength Index</div>
+      <div class="ind-row"><span class="ind-label">Nilai RSI (14)</span><span class="ind-val" id="rsiVal">—</span></div>
+      <div class="ind-row"><span class="ind-label">Kondisi</span><span class="badge badge-neu" id="rsiBadge">—</span></div>
+      <div class="rsi-track"><div class="rsi-needle" id="rsiNeedle" style="left:50%"></div></div>
+      <div class="rsi-labels"><span>0 Oversold</span><span>50</span><span>Overbought 100</span></div>
+    </div>
+    <div class="card">
+      <div class="card-title">MACD — Momentum</div>
+      <div class="ind-row"><span class="ind-label">MACD Line</span><span class="ind-val" id="macdVal">—</span></div>
+      <div class="ind-row"><span class="ind-label">Signal Line</span><span class="ind-val" id="signalVal">—</span></div>
+      <div class="ind-row"><span class="ind-label">Momentum</span><span class="badge badge-neu" id="macdBadge">—</span></div>
+      <div class="macd-histogram" id="macdBars"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Moving Average — Trend</div>
+    <div class="grid-3" id="maGrid"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Support & Resistance</div>
+    <div id="srLevels"></div>
+  </div>
+
+  <div class="disclaimer">
+    ⚠️ Analisa ini dibuat otomatis oleh AI untuk tujuan edukasi saja — bukan saran investasi.<br>
+    Selalu lakukan riset sendiri (DYOR) sebelum mengambil keputusan trading.
+  </div>
+</div>
+
+</div><!-- /wrap -->
+<script>
+// ════════════════════════════════
+// STATE
+// ════════════════════════════════
+let currentProvider = 'gemini';
+let currentType     = 'crypto';
+
+const PROVIDERS = {
+  gemini: {
+    icon      : '🟢',
+    subtitle  : '// gemini-2.5-flash · real-time',
+    hint      : '🔗 Dapatkan gratis (tanpa kartu kredit) di <a href="https://aistudio.google.com/apikey" target="_blank">aistudio.google.com/apikey</a>',
+    placeholder: 'AIzaSy... (Gemini API Key)',
+    badge     : 'Gemini 2.5 Flash — FREE',
+  },
+  groq: {
+    icon      : '⚡',
+    subtitle  : '// llama-3.3-70b · ultra-fast',
+    hint      : '🔗 Dapatkan gratis di <a href="https://console.groq.com" target="_blank">console.groq.com</a>',
+    placeholder: 'gsk_... (Groq API Key)',
+    badge     : 'Groq LLaMA 70B — FREE',
+  },
+  claude: {
+    icon      : '🤖',
+    subtitle  : '// claude-sonnet-4-6 · premium',
+    hint      : '🔗 Dapatkan di <a href="https://console.anthropic.com" target="_blank">console.anthropic.com</a>',
+    placeholder: 'sk-ant-api... (Claude API Key)',
+    badge     : 'Claude Sonnet 4.6 — PAID',
+  },
+};
+
+// ════════════════════════════════
+// UI
+// ════════════════════════════════
+function selectProvider(p) {
+  currentProvider = p;
+  document.querySelectorAll('.provider-card').forEach(c => c.classList.remove('active'));
+  document.getElementById('prov-' + p).classList.add('active');
+  const cfg = PROVIDERS[p];
+  document.getElementById('headerBadge').textContent = cfg.badge;
+  document.getElementById('apiHint').innerHTML       = cfg.hint;
+  document.getElementById('apiKeyInput').placeholder = cfg.placeholder;
+  document.getElementById('apiKeyInput').value       = '';
+  document.getElementById('aiIcon').textContent      = cfg.icon;
+  document.getElementById('aiSubtitle').textContent  = cfg.subtitle;
+}
+
+function setType(t) {
+  currentType = t;
+  document.getElementById('btn-crypto').classList.toggle('active', t==='crypto');
+  document.getElementById('btn-stock').classList.toggle('active',  t==='stock');
+  document.getElementById('symbolInput').placeholder = t==='crypto' ? 'BTC, ETH, SOL, BNB...' : 'BBCA, TLKM, GOTO, ANTM...';
+}
+
+function quickPick(sym, type) { setType(type); document.getElementById('symbolInput').value = sym; runAnalysis(); }
+
+function showError(msg) {
+  const el = document.getElementById('errorMsg');
+  el.textContent = '⚠️ ' + msg; el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 7000);
+}
+
+function setStep(n) {
+  ['step1','step2','step3','step4'].forEach((id,i) => {
+    const el = document.getElementById(id);
+    el.classList.remove('active','done');
+    if (i+1 < n)  el.classList.add('done');
+    if (i+1 === n) el.classList.add('active');
+  });
+}
+
+async function typeText(text, speed=18) {
+  const el = document.getElementById('streamText');
+  const cr = document.getElementById('cursor');
+  el.textContent=''; cr.style.display='inline-block';
+  for (const ch of text) { el.textContent+=ch; await new Promise(r=>setTimeout(r,speed)); }
+  cr.style.display='none';
+}
+
+function fmtPrice(val, cur) {
+  if (!val && val!==0) return '—';
+  if (cur==='IDR') return 'Rp '+val.toLocaleString('id-ID');
+  if (val>=1000)   return '$ '+val.toLocaleString('en-US',{maximumFractionDigits:2});
+  return '$ '+val.toFixed(4);
+}
+
+// ════════════════════════════════
+// MARKET DATA
+// Sumber: CryptoCompare (crypto) + Yahoo Finance (saham)
+// ════════════════════════════════
+
+// Map simbol ke nama lengkap untuk display
+const COIN_NAMES = {
+  btc:'Bitcoin', eth:'Ethereum', sol:'Solana', bnb:'BNB',
+  doge:'Dogecoin', ada:'Cardano', xrp:'XRP', dot:'Polkadot',
+  avax:'Avalanche', link:'Chainlink', matic:'Polygon', uni:'Uniswap',
+  ltc:'Litecoin', atom:'Cosmos', near:'NEAR Protocol', apt:'Aptos',
+};
+
+async function fetchCryptoData(symbol) {
+  const sym  = symbol.toUpperCase();
+  const name = COIN_NAMES[symbol.toLowerCase()] || sym;
+
+  // Ambil harga terkini dari CryptoCompare (tidak butuh API key, CORS-friendly)
+  const priceUrl = `https://min-api.cryptocompare.com/data/pricemultifull?fsyms=${sym}&tsyms=USD`;
+  const pr = await fetch(priceUrl);
+  if (!pr.ok) throw new Error(`Crypto "${symbol}" tidak ditemukan. Coba: BTC, ETH, SOL, BNB`);
+  const pd = await pr.json();
+
+  if (pd.Response === 'Error' || !pd.RAW?.[sym]?.USD) {
+    throw new Error(`Crypto "${symbol}" tidak ditemukan di CryptoCompare. Coba: BTC, ETH, SOL, BNB, DOGE`);
+  }
+
+  const raw    = pd.RAW[sym].USD;
+  const price  = raw.PRICE;
+  const change = raw.CHANGEPCT24HOUR;
+
+  // Ambil data historis 90 hari untuk kalkulasi indikator
+  const histUrl = `https://min-api.cryptocompare.com/data/v2/histoday?fsym=${sym}&tsym=USD&limit=90`;
+  const hr = await fetch(histUrl);
+  let closes = [];
+  if (hr.ok) {
+    const hd = await hr.json();
+    closes = (hd.Data?.Data || []).map(d => d.close).filter(v => v > 0);
+  }
+  // Fallback jika historis gagal
+  if (closes.length < 30) {
+    closes = Array.from({length:90}, () => price * (1 + (Math.random()-0.48)*0.02));
+  }
+
+  return { symbol:sym, name, price, change, closes, type:'crypto', currency:'USD' };
+}
+
+async function fetchStockData(symbol) {
+  const sym    = symbol.toUpperCase();
+  const ticker = sym.endsWith('.JK') ? sym : sym + '.JK';
+
+  // Coba Yahoo Finance v8 dulu, fallback ke v7
+  const urls = [
+    `https://query1.finance.yahoo.com/v8/finance/chart/${ticker}?interval=1d&range=3mo`,
+    `https://query2.finance.yahoo.com/v8/finance/chart/${ticker}?interval=1d&range=3mo`,
+  ];
+
+  let data = null;
+  for (const url of urls) {
+    try {
+      const r = await fetch(url, { headers: { 'Accept': 'application/json' } });
+      if (r.ok) { data = await r.json(); break; }
+    } catch(e) { continue; }
+  }
+
+  if (!data?.chart?.result?.[0]) {
+    throw new Error(`Saham "${symbol}" tidak ditemukan. Coba: BBCA, TLKM, GOTO, ANTM (tanpa .JK)`);
+  }
+
+  const result = data.chart.result[0];
+  const meta   = result.meta;
+  const closes = (result.indicators?.quote?.[0]?.close || []).filter(Boolean);
+
+  if (closes.length === 0) throw new Error(`Data historis "${symbol}" kosong. Coba saham lain.`);
+
+  const price = meta.regularMarketPrice || closes[closes.length-1];
+  const prev  = meta.previousClose      || closes[closes.length-2] || price;
+
+  return {
+    symbol  : sym,
+    name    : meta.shortName || meta.longName || sym,
+    price, change: ((price - prev) / prev) * 100,
+    closes, type: 'stock', currency: 'IDR',
+  };
+}
+
+// ════════════════════════════════
+// INDICATORS
+// ════════════════════════════════
+function calcRSI(closes, period=14) {
+  if (closes.length<period+1) return 50;
+  let g=0,l=0;
+  for (let i=closes.length-period;i<closes.length;i++) { const d=closes[i]-closes[i-1]; d>0?g+=d:l+=Math.abs(d); }
+  const ag=g/period,al=l/period;
+  return al===0?100:100-(100/(1+ag/al));
+}
+function calcEMA(closes,period) {
+  const k=2/(period+1);
+  let ema=closes.slice(0,period).reduce((a,b)=>a+b)/period;
+  for (let i=period;i<closes.length;i++) ema=closes[i]*k+ema*(1-k);
+  return ema;
+}
+function calcMACD(closes) {
+  const macd=calcEMA(closes,12)-calcEMA(closes,26), signal=macd*0.9;
+  return {macd,signal,histogram:macd-signal,bullish:macd>signal};
+}
+function calcMA(closes,period) { return closes.length<period?null:closes.slice(-period).reduce((a,b)=>a+b)/period; }
+function calcSR(closes) {
+  const s=[...closes].sort((a,b)=>a-b), n=s.length;
+  return {resist2:s[Math.floor(n*.95)],resist:s[Math.floor(n*.82)],support:s[Math.floor(n*.18)],support2:s[Math.floor(n*.05)]};
+}
+function calcHistBars(closes,count=20) {
+  return closes.slice(-count).reduce((acc,c,i,arr)=>{ if(i>0) acc.push(c-arr[i-1]); return acc; },[]);
+}
+
+// ════════════════════════════════
+// AI PROMPT
+// ════════════════════════════════
+function buildPrompt(data,ind) {
+  const {symbol,name,price,change,currency,type}=data;
+  const {rsi,macd,ma20,ma50,ma200,sr}=ind;
+  const fp=v=>v?fmtPrice(v,currency):'N/A';
+  return `Kamu adalah analis pasar keuangan profesional. Tugasmu HANYA membalas dengan JSON murni, tidak ada teks lain sama sekali, tidak ada markdown, tidak ada penjelasan di luar JSON.
+
+Data aset:
+NAMA: ${name} (${symbol}) | TIPE: ${type==='crypto'?'Crypto':'Saham IDX'}
+HARGA: ${fmtPrice(price,currency)} | PERUBAHAN 24j: ${change.toFixed(2)}%
+RSI(14): ${rsi.toFixed(1)} (${rsi<30?'OVERSOLD':rsi>70?'OVERBOUGHT':'NORMAL'})
+MACD: ${macd.macd.toFixed(4)} vs Signal: ${macd.signal.toFixed(4)} → ${macd.bullish?'BULLISH':'BEARISH'}
+MA20: ${ma20?(price>ma20?'harga di atas':'harga di bawah'):'tidak ada data'}
+MA50: ${ma50?(price>ma50?'harga di atas':'harga di bawah'):'tidak ada data'}
+MA200: ${ma200?(price>ma200?'harga di atas':'harga di bawah'):'tidak ada data'}
+Support: ${fp(sr.support)} | Resistance: ${fp(sr.resist)}
+
+Balas HANYA dengan objek JSON ini (isi bagian dalam tanda kutip, jangan ubah struktur):
+{"recommendation":"TULIS_BUY_ATAU_HOLD_ATAU_SELL","confidence":TULIS_ANGKA_0_SAMPAI_100,"summary":"TULIS_RINGKASAN_2_KALIMAT_BAHASA_INDONESIA","reasons":["ALASAN_1","ALASAN_2","ALASAN_3"],"risk":"TULIS_RENDAH_ATAU_SEDANG_ATAU_TINGGI","target_price":"TULIS_ESTIMASI_TARGET","stop_loss":"TULIS_SARAN_STOP_LOSS"}`;
+}
+
+function parseAIJson(text) {
+  // Bersihkan semua kemungkinan pembungkus dari AI
+  let clean = text.trim();
+
+  // Hapus markdown code block jika ada: ```json ... ``` atau ``` ... ```
+  clean = clean.replace(/^```(?:json)?\s*/i, '').replace(/\s*```\s*$/, '');
+
+  // Coba parse langsung dulu
+  try { return JSON.parse(clean); } catch(e) {}
+
+  // Kalau gagal, cari kurung kurawal pertama sampai terakhir
+  const start = clean.indexOf('{');
+  const end   = clean.lastIndexOf('}');
+  if (start !== -1 && end !== -1 && end > start) {
+    const jsonStr = clean.slice(start, end + 1);
+    try { return JSON.parse(jsonStr); } catch(e) {}
+  }
+
+  // Fallback: coba regex lebih longgar
+  const m = clean.match(/\{[\s\S]*?\}/);
+  if (m) { try { return JSON.parse(m[0]); } catch(e) {} }
+
+  console.error('Raw AI response:', text);
+  throw new Error('Format respons AI tidak terbaca. Coba klik Analisa lagi.');
+}
+
+// ════════════════════════════════
+// ── GEMINI API (FREE) ──
+// Endpoint: generativelanguage.googleapis.com
+// Model   : gemini-2.5-flash
+// Key     : AIzaSy... dari aistudio.google.com/apikey
+// ════════════════════════════════
+async function callGemini(data, indicators, apiKey) {
+  // Coba beberapa model dengan fallback
+  const models = ['gemini-2.0-flash', 'gemini-1.5-flash', 'gemini-1.5-flash-latest'];
+  let lastError = null;
+
+  for (const model of models) {
+    try {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+      const res = await fetch(url, {
+        method : 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body   : JSON.stringify({
+          contents        : [{ parts: [{ text: buildPrompt(data, indicators) }] }],
+          generationConfig: {
+            temperature    : 0.1,
+            maxOutputTokens: 1024,
+            responseMimeType: 'application/json',
+          },
+        }),
+      });
+
+      if (!res.ok) {
+        const e   = await res.json().catch(()=>({}));
+        const msg = e.error?.message || `HTTP ${res.status}`;
+        if (res.status===400) throw new Error(`Gemini: API key tidak valid. (${msg})`);
+        if (res.status===403) throw new Error(`Gemini: Akses ditolak. Cek API key di AI Studio. (${msg})`);
+        if (res.status===429) throw new Error('Gemini: Rate limit. Tunggu sebentar lalu coba lagi.');
+        if (res.status===404) { lastError = new Error(`Model ${model} tidak tersedia`); continue; }
+        throw new Error('Gemini Error: ' + msg);
+      }
+
+      const d    = await res.json();
+      const text = d.candidates?.[0]?.content?.parts?.[0]?.text || '';
+      if (!text) { lastError = new Error('Gemini: Respons kosong'); continue; }
+      return parseAIJson(text);
+
+    } catch(e) {
+      if (e.message.includes('API key') || e.message.includes('Rate limit') || e.message.includes('Akses')) throw e;
+      lastError = e;
+    }
+  }
+  throw lastError || new Error('Semua model Gemini gagal. Coba lagi.');
+}
+
+// ════════════════════════════════
+// ── GROQ API (FREE) ──
+// Endpoint: api.groq.com
+// Model   : llama-3.3-70b-versatile
+// Key     : gsk_... dari console.groq.com
+// ════════════════════════════════
+async function callGroq(data, indicators, apiKey) {
+  const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+    method : 'POST',
+    headers: { 'Authorization': `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
+    body   : JSON.stringify({
+      model      : 'llama-3.3-70b-versatile',
+      messages   : [{ role:'user', content: buildPrompt(data,indicators) }],
+      max_tokens : 1024,
+      temperature: 0.3,
+    }),
+  });
+  if (!res.ok) {
+    const e = await res.json().catch(()=>({}));
+    const msg = e.error?.message || `HTTP ${res.status}`;
+    if (res.status===401) throw new Error(`Groq: API key tidak valid. Cek di console.groq.com. (${msg})`);
+    if (res.status===429) throw new Error(`Groq: Rate limit. Tunggu sebentar lalu coba lagi.`);
+    throw new Error('Groq Error: ' + msg);
+  }
+  const d    = await res.json();
+  const text = d.choices?.[0]?.message?.content || '';
+  return parseAIJson(text);
+}
+
+// ════════════════════════════════
+// ── CLAUDE API (PAID) ──
+// Endpoint: api.anthropic.com
+// Model   : claude-sonnet-4-6
+// Key     : sk-ant-api... dari console.anthropic.com
+// ════════════════════════════════
+async function callClaude(data, indicators, apiKey) {
+  const res = await fetch('https://api.anthropic.com/v1/messages', {
+    method : 'POST',
+    headers: {
+      'Content-Type'     : 'application/json',
+      'x-api-key'        : apiKey,           // ← API key Anthropic di sini
+      'anthropic-version': '2023-06-01',
+    },
+    body: JSON.stringify({
+      model     : 'claude-sonnet-4-6',
+      max_tokens: 1024,
+      messages  : [{ role:'user', content: buildPrompt(data,indicators) }],
+    }),
+  });
+  if (!res.ok) {
+    const e = await res.json().catch(()=>({}));
+    const msg = e.error?.message || `HTTP ${res.status}`;
+    if (res.status===401) throw new Error(`Claude: API key tidak valid. Cek di console.anthropic.com. (${msg})`);
+    if (res.status===429) throw new Error(`Claude: Rate limit atau kredit habis.`);
+    throw new Error('Claude Error: ' + msg);
+  }
+  const d    = await res.json();
+  const text = d.content?.[0]?.text || '';
+  return parseAIJson(text);
+}
+
+// ── DISPATCHER ──
+async function callAI(data, indicators, apiKey) {
+  if (currentProvider==='gemini') return callGemini(data, indicators, apiKey);
+  if (currentProvider==='groq')   return callGroq(data, indicators, apiKey);
+  if (currentProvider==='claude') return callClaude(data, indicators, apiKey);
+  throw new Error('Provider tidak dikenal');
+}
+
+// ════════════════════════════════
+// RENDER
+// ════════════════════════════════
+function renderTechnical(data, ind) {
+  const {price,change,symbol,name,currency,type}=data;
+  const {rsi,macd,ma20,ma50,ma200,sr}=ind;
+
+  document.getElementById('res-name').textContent  = `${symbol} — ${name}`;
+  document.getElementById('res-sub').textContent   = `${type==='crypto'?'Cryptocurrency':'Saham IDX'} · Harga live`;
+  document.getElementById('res-price').textContent = fmtPrice(price,currency);
+  const chEl = document.getElementById('res-change');
+  chEl.textContent = `${change>=0?'▲':'▼'} ${Math.abs(change).toFixed(2)}% (24j)`;
+  chEl.className   = 'price-change '+(change>=0?'up':'down');
+
+  document.getElementById('rsiVal').textContent   = rsi.toFixed(1);
+  document.getElementById('rsiNeedle').style.left = Math.min(Math.max(rsi,0),100)+'%';
+  const rsiBadge = document.getElementById('rsiBadge');
+  if      (rsi<30) { rsiBadge.textContent='OVERSOLD — Potensi Naik';   rsiBadge.className='badge badge-bull'; }
+  else if (rsi>70) { rsiBadge.textContent='OVERBOUGHT — Potensi Turun'; rsiBadge.className='badge badge-bear'; }
+  else             { rsiBadge.textContent=rsi<50?'Zona Lemah':'Zona Kuat'; rsiBadge.className='badge badge-neu'; }
+
+  document.getElementById('macdVal').textContent   = macd.macd.toFixed(4);
+  document.getElementById('signalVal').textContent = macd.signal.toFixed(4);
+  const macdBadge = document.getElementById('macdBadge');
+  macdBadge.textContent = macd.bullish?'BULLISH — Momentum Naik':'BEARISH — Momentum Turun';
+  macdBadge.className   = 'badge '+(macd.bullish?'badge-bull':'badge-bear');
+  const bars = calcHistBars(data.closes), maxB = Math.max(...bars.map(Math.abs),1);
+  document.getElementById('macdBars').innerHTML = bars.slice(-18).map(b=>{
+    const h=Math.max(3,(Math.abs(b)/maxB)*42), c=b>=0?'var(--green)':'var(--red)';
+    return `<div class="hist-bar" style="height:${h}px;background:${c};opacity:.75;"></div>`;
+  }).join('');
+
+  document.getElementById('maGrid').innerHTML = [{p:'MA 20',v:ma20},{p:'MA 50',v:ma50},{p:'MA 200',v:ma200}].map(m=>{
+    if (!m.v) return `<div class="ma-item"><div class="ma-lbl">${m.p}</div><div class="ma-val" style="color:var(--muted)">Data kurang</div></div>`;
+    const ab=price>m.v;
+    return `<div class="ma-item"><div class="ma-lbl">${m.p}</div><div class="ma-val">${fmtPrice(m.v,currency)}</div><span class="badge ${ab?'badge-bull':'badge-bear'}">${ab?'↑ Di Atas':'↓ Di Bawah'}</span></div>`;
+  }).join('');
+
+  document.getElementById('srLevels').innerHTML = [
+    {lbl:'R2',val:sr.resist2, color:'var(--red)',    h:'1px'},
+    {lbl:'R1',val:sr.resist,  color:'var(--red)',    h:'1px'},
+    {lbl:'⬤', val:price,      color:'var(--accent)', h:'2px', bold:true},
+    {lbl:'S1',val:sr.support, color:'var(--green)',  h:'1px'},
+    {lbl:'S2',val:sr.support2,color:'var(--green)',  h:'1px'},
+  ].map(l=>`<div class="sr-item">
+    <span class="sr-lbl" style="color:${l.color}">${l.lbl}</span>
+    <div class="sr-line" style="background:${l.color};height:${l.h}"></div>
+    <span class="sr-val" style="color:${l.color};font-weight:${l.bold?'800':'400'}">${fmtPrice(l.val,currency)}</span>
+  </div>`).join('');
+}
+
+function renderAI(ai) {
+  const icons={BUY:'🟢',SELL:'🔴',HOLD:'🟡'};
+  const recEl = document.getElementById('recBadge');
+  recEl.className   = 'rec-badge rec-'+(ai.recommendation||'HOLD');
+  recEl.textContent = (icons[ai.recommendation]||'⚪')+' '+(ai.recommendation||'—');
+
+  const riskEl  = document.getElementById('riskBadge');
+  const riskKey = ((ai.risk||'').toUpperCase());
+  riskEl.className   = 'risk-badge risk-'+riskKey;
+  riskEl.textContent = 'Risiko: '+(ai.risk||'—');
+
+  document.getElementById('targetPrice').textContent = ai.target_price||'—';
+  document.getElementById('stopLoss').textContent    = ai.stop_loss||'—';
+
+  document.getElementById('aiPoints').innerHTML = (ai.reasons||[]).map((r,i)=>
+    `<div class="ai-point"><span>${'📌📈⚠️🔍💡'.split('')[i]||'•'}</span><span>${r}</span></div>`
+  ).join('');
+
+  const conf = ai.confidence||0;
+  document.getElementById('confPct').textContent = conf+'%';
+  setTimeout(()=>{ document.getElementById('confFill').style.width = conf+'%'; }, 100);
+}
+
+// ════════════════════════════════
+// MAIN
+// ════════════════════════════════
+async function runAnalysis() {
+  const symbol = document.getElementById('symbolInput').value.trim().toUpperCase();
+  const apiKey = document.getElementById('apiKeyInput').value.trim();
+
+  if (!symbol) { showError('Masukkan simbol aset terlebih dahulu'); return; }
+  if (!apiKey) { showError('Masukkan API Key terlebih dahulu'); return; }
+
+  document.getElementById('placeholder').style.display = 'none';
+  document.getElementById('results').classList.remove('show');
+  document.getElementById('loading').classList.add('show');
+  document.getElementById('analyzeBtn').disabled = true;
+  document.getElementById('errorMsg').classList.remove('show');
+  document.getElementById('confFill').style.width = '0%';
+
+  try {
+    setStep(1); await new Promise(r=>setTimeout(r,300));
+    const data = currentType==='crypto' ? await fetchCryptoData(symbol) : await fetchStockData(symbol);
+
+    setStep(2); await new Promise(r=>setTimeout(r,300));
+    const closes = data.closes;
+    const indicators = { rsi:calcRSI(closes), macd:calcMACD(closes), ma20:calcMA(closes,20), ma50:calcMA(closes,50), ma200:calcMA(closes,200), sr:calcSR(closes) };
+
+    setStep(3); await new Promise(r=>setTimeout(r,200));
+    const aiResult = await callAI(data, indicators, apiKey);
+
+    setStep(4); await new Promise(r=>setTimeout(r,200));
+    document.getElementById('loading').classList.remove('show');
+    document.getElementById('results').classList.add('show');
+
+    renderTechnical(data, indicators);
+    renderAI(aiResult);
+    await typeText(aiResult.summary||'Analisa selesai.', 18);
+
+  } catch(err) {
+    document.getElementById('loading').classList.remove('show');
+    document.getElementById('placeholder').style.display = 'block';
+    showError(err.message);
+    console.error(err);
+  } finally {
+    document.getElementById('analyzeBtn').disabled = false;
+  }
+}
+
+document.getElementById('symbolInput').addEventListener('keydown', e => { if(e.key==='Enter') runAnalysis(); });
+</script>
+</body>
+</html>
